@@ -68,7 +68,7 @@ canvas{display:block;touch-action:none}
     <div id="lbme"></div><ol id="lbl"></ol></div>
 </div>
 <style>
-#panel{width:100%;max-width:560px;margin-top:10px;background:var(--panel);border-radius:14px;padding:8px;min-height:128px;display:flex;flex-direction:column;gap:8px}
+#panel{width:100%;max-width:560px;margin-top:10px;background:var(--panel);border-radius:14px;padding:8px;min-height:var(--ph,0px);display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .go{background:var(--acc)}
 .tw{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:12px;line-height:1.15}
@@ -80,8 +80,8 @@ canvas{display:block;touch-action:none}
 
 <script>
 {
-const C=9,R=13;
-const WAVES=10,BASE=[[-1,1],[6,1],[6,4],[2,4],[2,7],[7,7],[7,10],[1,10],[1,13]];
+const C=9;let R=13;
+const WAVES=10,BASE=[[-1,1],[6,1],[6,4],[2,4],[2,7],[7,7],[7,10],[1,10],[1,13]],baseWP=()=>R>=16?BASE.slice(0,-1).concat([[1,13],[6,13],[6,R]]):BASE.slice(0,-1).concat([[1,R]]);
 let WP,path,seg,total;
 function setPath(w){WP=w;path=new Set();seg=[];total=0;
   for(let i=0;i<WP.length-1;i++){let[x,y]=WP[i];const[x2,y2]=WP[i+1];const L=Math.abs(x2-x)+Math.abs(y2-y);seg.push(L);total+=L;
@@ -90,7 +90,7 @@ function setPath(w){WP=w;path=new Set();seg=[];total=0;
 function genPath(){const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let y=ri(1,2),w;
   if(Math.random()<.5)w=[[-1,y]];else{const sx=ri(0,2);w=[[sx,-1],[sx,y]]}
   let right=true;
-  for(;;){const nx=right?ri(5,7):ri(1,3);w.push([nx,y]);const ny=y+ri(2,3);if(ny>=11){w.push([nx,13]);break}w.push([nx,ny]);y=ny;right=!right}
+  for(;;){const nx=right?ri(5,7):ri(1,3);w.push([nx,y]);const ny=y+ri(2,3);if(ny>=R-2){w.push([nx,R]);break}w.push([nx,ny]);y=ny;right=!right}
   let len=0;for(let i=0;i<w.length-1;i++)len+=Math.abs(w[i+1][0]-w[i][0])+Math.abs(w[i+1][1]-w[i][1]);
   return len<34?genPath():w}
 setPath(BASE);
@@ -117,8 +117,8 @@ let S,cs=40,dpr=1,speed=1,auto=false,sel=null,enemies=[],proj=[],zaps=[],parts=[
 let best=1;try{best=+localStorage.getItem('orbitwacht-level')||1}catch(e){}
 function saveBest(L){if(L>best){best=L;try{localStorage.setItem('orbitwacht-level',best)}catch(e){}}}
 
-let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1),lives:20,wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?BASE:genPath()}}
-function start(d){S=d&&d.towers?d:fresh();if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
+let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1),lives:20,wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?baseWP():genPath(),R}}
+function start(d){S=d&&d.towers?d:fresh();if(!S.R)S.R=S===d?13:R;R=S.R;if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
 function reset(){setPath(S.wp||BASE);corpses=[];fx=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
 window.claude?.hot?.snapshot?.(()=>running?null:S);
 
@@ -155,7 +155,7 @@ function update(dt){
   for(const f of fx)f.l-=dt;fx=fx.filter(f=>f.l>0);for(const c of corpses)c.l-=dt;corpses=corpses.filter(c=>c.l>0);for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
   for(const t of texts){t.y-=dt*.8;t.l-=dt}texts=texts.filter(t=>t.l>0);
-  if(running&&!queue.length&&!enemies.length&&!over){running=false;const bonus=20+S.wave*3;S.gold+=bonus;hud();texts.push({x:4.5,y:6.5,s:'Welle geschafft! +'+bonus,l:1.6,big:1});
+  if(running&&!queue.length&&!enemies.length&&!over){running=false;const bonus=20+S.wave*3;S.gold+=bonus;hud();texts.push({x:4.5,y:R/2,s:'Welle geschafft! +'+bonus,l:1.6,big:1});
     renderPanel();autoT=2.5;submitScore();if(S.wave>=WAVES)levelDone()}
   if(auto&&!running&&!over){autoT-=dt;if(autoT<=0)startWave()}
 }
@@ -213,7 +213,7 @@ function draw(){
   // Wurmloch am Start
   {const px=WP[0][0]<0?.12:WP[0][0]+.5,py=WP[0][0]<0?WP[0][1]+.5:.12;if(FX.img)cellDraw(FX.img,0,px,py,1.15,-time*1.4);else{ctx.save();ctx.translate(WP[0][0]<0?.05:WP[0][0]+.5,WP[0][0]<0?WP[0][1]+.5:.05);for(let i=0;i<4;i++){ctx.rotate(time*.8+i);ctx.strokeStyle=`rgba(${190-i*30},120,255,${.7-i*.12})`;ctx.lineWidth=.06;ctx.beginPath();ctx.arc(0,0,.18+i*.11,0,4);ctx.stroke()}ctx.restore();}}
   // Kolonie am Ende
-  if(FX.img)cellDraw(FX.img,1,WP[WP.length-1][0]+.5,12.35,2.0,0);else{const x=WP[WP.length-1][0]+.5,y=12.62;ctx.fillStyle='rgba(60,20,10,.4)';ctx.beginPath();ctx.ellipse(x,y+.22,.95,.2,0,0,7);ctx.fill();
+  if(FX.img)cellDraw(FX.img,1,WP[WP.length-1][0]+.5,R-.75,1.9,0);else{const x=WP[WP.length-1][0]+.5,y=R-.38;ctx.fillStyle='rgba(60,20,10,.4)';ctx.beginPath();ctx.ellipse(x,y+.22,.95,.2,0,0,7);ctx.fill();
    ctx.fillStyle='#d6dbe6';ctx.fillRect(x-.95,y+.05,.42,.22);ctx.fillRect(x+.53,y+.05,.42,.22);ctx.fillStyle='#3d7bd9';ctx.fillRect(x-.9,y+.09,.12,.1);ctx.fillRect(x+.78,y+.09,.12,.1);
    ctx.fillStyle='#8b93a8';ctx.fillRect(x-.55,y+.12,1.1,.16);
    const gg=ctx.createRadialGradient(x-.15,y-.2,.02,x,y,.5);gg.addColorStop(0,'rgba(220,250,255,.95)');gg.addColorStop(1,'rgba(90,170,220,.75)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y+.15,.45,Math.PI,0);ctx.fill();
@@ -287,7 +287,7 @@ function draw(){
   for(const z of zaps){ctx.strokeStyle=`rgba(220,200,255,${z.l/.15})`;ctx.lineWidth=.06;ctx.shadowColor='#b48cff';ctx.shadowBlur=8*dpr;ctx.beginPath();z.pts.forEach(([x,y],i)=>{const jx=i?(Math.random()-.5)*.15:0,jy=i?(Math.random()-.5)*.15:0;i?ctx.lineTo(x+jx,y+jy):ctx.moveTo(x,y)});ctx.stroke();ctx.shadowBlur=0;if(TS.tesla.img)for(const[x,y]of z.pts.slice(1))cellDraw(TS.tesla.img,3,x,y,TS.tesla.p*(.4+z.l/.15*.6),Math.random()*6.28)}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.6);ctx.fillStyle=p.col;ctx.fillRect(p.x-.04,p.y-.04,.08,.08)}ctx.globalAlpha=1;
   ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=Math.min(1,t.l*2);ctx.font=`800 ${t.big?.42:.28}px Orbitron,sans-serif`;ctx.lineWidth=.08;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(t.s,t.x,t.y);ctx.fillStyle='#ffd34d';ctx.fillText(t.s,t.x,t.y)}ctx.globalAlpha=1;
-  if(!running&&S.wave===0&&!sel){ctx.font='800 .3px Orbitron,sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.07;const m='Tippe auf ein freies Feld';ctx.strokeText(m,4.5,6);ctx.fillText(m,4.5,6);ctx.strokeText('um zu bauen',4.5,6.45);ctx.fillText('um zu bauen',4.5,6.45)}
+  if(!running&&S.wave===0&&!sel){ctx.font='800 .3px Orbitron,sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.07;const m='Tippe auf ein freies Feld';ctx.strokeText(m,4.5,R/2-.3);ctx.fillText(m,4.5,R/2-.3);ctx.strokeText('um zu bauen',4.5,R/2+.15);ctx.fillText('um zu bauen',4.5,R/2+.15)}
 }
 
 /* ---------- Panel ---------- */
@@ -297,7 +297,7 @@ function renderPanel(){
     h=`<div class="info"><b>${b.ico} ${b.name}turm · Stufe ${t.lvl}</b><br>Schaden ${Math.round(s.dmg)} · Reichweite ${s.range.toFixed(1)} · alle ${s.rate.toFixed(2)} s</div>
     <div class="row">${t.lvl<3?`<button class="go" id="up" data-c="${uc}">Aufrüsten ${GEM}${uc}</button>`:`<button disabled>Max. Stufe</button>`}<button id="sell">Verkaufen +${sell}</button><button id="x">✕</button></div>`}
   else if(sel){h=`<div class="row">${Object.entries(T).map(([k,b])=>`<button class="tw" data-k="${k}" data-c="${b.cost}"><img src="sprites/icon-${k}.png" alt="">${b.name}<span>${GEM}${b.cost}</span></button>`).join('')}</div>
-    <div class="hint">Laser schnell · Plasma Fläche · Kryo bremst · Tesla springt weiter <button id="x" style="min-height:32px;padding:2px 10px;font-size:13px">Abbrechen</button></div>`}
+    <div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Turm wählen</span><button id="x" style="min-height:32px;padding:2px 12px;font-size:13px">Abbrechen</button></div>`}
   else{h=`<div class="hint" id="status">${running?`Welle ${S.wave}/${WAVES} läuft – noch ${queue.length+enemies.length} Gegner`:S.wave?`Welle ${S.wave}/${WAVES} geschafft. Bau nach und starte die nächste!`:`Level ${S.level}: Baue Türme neben den Weg und starte die erste Welle.`} · ${planet().name} · Rekord: Level ${best}</div>
     <div class="row"><button class="go" id="go" ${running?'disabled':''}>▶ Welle ${S.wave+1} starten</button><button id="spd" style="flex:.45">${speed}×</button><button id="auto" style="flex:.55">Auto ${auto?'an':'aus'}</button><button id="rank" style="flex:.3" aria-label="Rangliste">🏆</button></div>`}
   panel.innerHTML=h;afford();
@@ -318,7 +318,10 @@ cv.addEventListener('pointerdown',ev=>{if(over)return;const r=cv.getBoundingClie
   if(path.has(c+','+rr)||(sel&&sel.c===c&&sel.r===rr))sel=null;else sel={c,r:rr};renderPanel()});
 
 /* ---------- Größe & Schleife ---------- */
-function fit(){dpr=Math.min(3,devicePixelRatio||1);const w=Math.min(innerWidth-24,560),h=innerHeight-$('hud').offsetHeight-panel.offsetHeight-48;
+// Anzahl Zeilen an die Bildschirmhöhe anpassen (mind. 13, max. 19)
+function avail(){const bs=getComputedStyle(document.body);return innerHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom)-$('hud').offsetHeight-6-Math.max(panel.offsetHeight,PH)-10-8}
+function calcR(){const w=Math.min(innerWidth-24,560);return Math.max(13,Math.min(19,Math.floor(avail()/(w/C))))}
+function fit(){dpr=Math.min(3,devicePixelRatio||1);const w=Math.min(innerWidth-24,560),h=avail();
   cs=Math.max(20,Math.floor(Math.min(w/C,h/R)));cv.style.width=cs*C+'px';cv.style.height=cs*R+'px';cv.width=cs*C*dpr;cv.height=cs*R*dpr}
 addEventListener('resize',fit);
 let last=performance.now(),pt=0;
@@ -351,7 +354,8 @@ async function loadLb(){const ol=$('lbl');ol.innerHTML='<li class="msg">Lade …
       +(rank&&rank>top.length?`<li class="me"><span class="k">${+rank}</span><span class="n">${esc(me.name)}</span><span class="p">dein Platz</span></li>`:'');}
   catch(e){ol.innerHTML='<li class="msg">Rangliste gerade nicht erreichbar. Sie funktioniert in der Online-Version auf GitHub Pages.</li>'}}
 
-const boot=d=>{start(d);fit();requestAnimationFrame(loop)};
+const PH=122;document.documentElement.style.setProperty('--ph',PH+'px');
+const boot=d=>{if(!(d&&d.towers))R=calcR();start(d);fit();requestAnimationFrame(loop)};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
