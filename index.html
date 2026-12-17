@@ -120,7 +120,7 @@ function startWave(){if(running||over)return;S.wave++;queue=makeWave(S.wave);spa
 
 function spawn(type){const b=E[type],m=1.14**(S.wave-1)*(1+.35*(S.level-1));const hp=b.hp*m;enemies.push({type,hp,max:hp,d:-.3,spd:b.spd*(1+Math.min(.5,(S.wave+(S.level-1)*4)*.012)),rew:b.rew,slowT:0,slowA:0,x:0,y:0,dead:false,ph:Math.random()*6})}
 
-function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;S.gold+=e.rew;{const o=SPR[e.type];if(o&&o.img)corpses.push({o,x:e.x,y:e.y,s:E[e.type].sz,flip:Math.cos(e.a||0)<-.3,l:.9})}hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+e.rew,l:.9})}}
+function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;S.gold+=e.rew;{const o=SPR[e.type];if(o&&o.img)corpses.push({o,x:e.x,y:e.y,s:E[e.type].sz,flip:Math.cos(e.a||0)<-.3,a:e.a,l:e.type==='boss'?1.6:.9})}hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+e.rew,l:.9})}}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=.8+Math.random()*2;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.3,col})}}
 
 function update(dt){
@@ -166,9 +166,13 @@ const PL=[
   {id:'lava',name:'Lavaplanet',base:'#2a2228',edge:'#120c10',lane:['#4d3d43','#5b494f'],spk:['rgba(255,120,60,.25)','rgba(0,0,0,.35)'],dot:'rgba(255,255,255,.14)',dash:'rgba(255,130,60,.4)',shade:'rgba(0,0,0,.45)'}];
 const IMG={};for(const p of PL)for(const f of[p.id,'weg-'+p.id]){const im=new Image();im.onload=()=>{IMG[f]=im;bgc=null};im.src=f+'.jpg'}
 // Gegner-Sprites: eine Reihe aus 4 Lauf-Frames + 1 Tod-Frame
-const SPR={slime:{src:'sprites/glibber.png',n:5,cell:192,k:3.3,top:2.45}};
+const SPR={
+  slime:{src:'sprites/glibber.png',cell:192,k:3.3,top:2.45,fps:7},
+  bug:{src:'sprites/krabbler.png',cell:192,k:4.6,top:1.9,fps:16,rot:true},
+  golem:{src:'sprites/brocken.png',cell:192,k:3.5,top:2.55,fps:5},
+  boss:{src:'sprites/koenigin.png',cell:192,k:3.1,top:2.35,fps:6,glow:'#d23fb8'}};
 for(const o of Object.values(SPR)){const im=new Image();im.onload=()=>{o.img=im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(140,215,255,.55)';g.fillRect(0,0,c.width,c.height);o.ice=c};im.src=o.src}
-function sprite(o,f,x,y,D,flip,ice){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(ice&&o.ice||o.img,f*o.cell,0,o.cell,o.cell,-D/2,-D,D,D);ctx.restore()}
+function sprite(o,f,x,y,D,flip,ice,ang){ctx.save();ctx.translate(x,y);if(o.rot)ctx.rotate(ang||0);else if(flip)ctx.scale(-1,1);ctx.drawImage(ice&&o.ice||o.img,f*o.cell,0,o.cell,o.cell,-D/2,o.rot?-D/2:-D,D,D);ctx.restore()}
 let corpses=[];
 const planet=()=>PL.find(p=>p.id===S.planet)||PL[0];
 function bg(){const c=document.createElement('canvas');c.width=C*cs*dpr;c.height=R*cs*dpr;const g=c.getContext('2d');g.setTransform(cs*dpr,0,0,cs*dpr,0,0);
@@ -219,11 +223,15 @@ function draw(){
     for(let i=0;i<t.lvl;i++){ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(x-.18+i*.18,y+.43,.05,0,7);ctx.fill()}}
   // Gegner (Aliens)
   const eye=(ex,ey,r,col)=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,r,0,7);ctx.fill();ctx.fillStyle=col||'#111';ctx.beginPath();ctx.arc(ex+r*.2,ey+r*.1,r*.5,0,7);ctx.fill()};
-  for(const c of corpses){ctx.globalAlpha=Math.min(1,c.l*2);sprite(c.o,4,c.x,c.y+c.s,c.s*c.o.k,c.flip)}ctx.globalAlpha=1;
+  for(const c of corpses){ctx.globalAlpha=Math.min(1,c.l*2);sprite(c.o,4,c.x,c.o.rot?c.y:c.y+c.s,c.s*c.o.k,c.flip,false,c.a)}ctx.globalAlpha=1;
   for(const e of enemies){if(e.d<0)continue;const b=E[e.type],s=b.sz,x=e.x,y=e.y,w=Math.sin(time*9+e.ph),col=e.slowT>0?'#9fe6ff':b.col;
     ctx.fillStyle=planet().shade;ctx.beginPath();ctx.ellipse(x,y+s*.85,s*.95,s*.3,0,0,7);ctx.fill();
     ctx.save();ctx.translate(x,y);
-    if(e.type==='slime'){ // Glibber
+    const so=SPR[e.type];
+    if(so&&so.img){const f=Math.floor(time*so.fps*(e.slowT>0?.5:1)+e.ph*3)%4;
+      if(so.glow&&e.slowT<=0){ctx.shadowColor=so.glow;ctx.shadowBlur=14*dpr}
+      sprite(so,f,0,so.rot?0:s,s*so.k,Math.cos(e.a||0)<-.3,e.slowT>0,e.a);ctx.shadowBlur=0}
+    else if(e.type==='slime'){ // Glibber
       const o=SPR.slime;if(o.img){const f=Math.floor(time*7*(e.slowT>0?.5:1)+e.ph*3)%4;sprite(o,f,0,s,s*o.k,Math.cos(e.a||0)<-.3,e.slowT>0)}else{ // Glibber: grüner Alien mit Fühlern und einem Auge
       const sq=1+w*.06;ctx.fillStyle=col;
       ctx.strokeStyle=col;ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(-s*.35,-s*.6);ctx.lineTo(-s*.6,-s*1.2+w*.03);ctx.moveTo(s*.35,-s*.6);ctx.lineTo(s*.6,-s*1.2-w*.03);ctx.stroke();

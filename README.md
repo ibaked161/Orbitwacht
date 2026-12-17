@@ -17,5 +17,5 @@ Online spielen: https://ibaked161.github.io/Orbitwacht/ – oder `index.html` im
 |---|---|
 | `index.html` | Das komplette Spiel |
 | `mars.jpg`, `eis.jpg`, `lava.jpg` | Bodentexturen |
-| `sprites/glibber.png` | Glibber-Sprite: 4 Lauf-Frames + Tod-Frame (je 192×192) |
+| `sprites/*.png` | Alien-Sprites (Glibber, Krabbler, Brocken, Königin): je 4 Lauf-Frames + Tod-Frame à 192×192 |
 | `weg-mars.jpg`, `weg-eis.jpg`, `weg-lava.jpg` | Wegtexturen |
