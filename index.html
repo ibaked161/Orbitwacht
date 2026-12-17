@@ -49,9 +49,21 @@ canvas{display:block;touch-action:none}
 #ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,8,30,.82);text-align:center;padding:20px}
 #ov.on{display:flex}#ov .big{font-size:30px;line-height:1.05}
 #ov button{background:var(--acc);padding:8px 22px;font-size:17px}
-#lb{position:absolute;inset:0;display:none;flex-direction:column;background:rgba(14,10,36,.95);padding:12px;gap:8px}
+#lb{position:absolute;inset:0;display:none;flex-direction:column;background:#0e0a24;padding:12px;gap:8px}
 #lb.on{display:flex}.lbh{display:flex;align-items:center;justify-content:space-between}.lbh .big{font-size:20px}
 #lbx{min-height:40px;width:44px}
+.tabs{display:flex;gap:4px;flex:1}.tabs button{flex:1;min-height:40px;font-size:13px;padding:4px 6px;background:rgba(255,255,255,.08)}.tabs button.on{background:var(--acc)}
+.pane{display:none;flex-direction:column;gap:6px;overflow-y:auto;flex:1}.pane.on{display:flex}
+.sbar{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;font-weight:800}
+.sbar b{font-family:Orbitron,sans-serif;color:var(--gold);font-size:18px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px}
+.it .t{font-weight:800}.it .d{font-size:12.5px;opacity:.8;grid-column:1}.it button{grid-row:1/3;grid-column:2;min-height:44px;font-size:14px;background:var(--acc)}
+.pips{display:flex;gap:3px;grid-column:1}.pips i{width:16px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)}.pips i.f{background:var(--gold)}
+.it.done{background:rgba(255,211,77,.16)}.it .rw{grid-row:1/3;grid-column:2;font-weight:800;color:var(--gold);text-align:right;font-size:14px}
+.bar{grid-column:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+#toast{position:absolute;left:50%;bottom:10px;transform:translate(-50%,160%);z-index:5;background:rgba(20,14,48,.95);border:2px solid var(--gold);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;transition:transform .3s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{transform:translate(-50%,0)}
+.earn{font-family:Orbitron,sans-serif;font-size:22px;color:var(--gold)}.earn small{display:block;font:700 13px Nunito,sans-serif;color:var(--ink);opacity:.85}
 #lbme{background:var(--panel);border-radius:12px;padding:8px 10px;font-size:14px;display:flex;flex-direction:column;gap:6px}
 #lbme .r{display:flex;gap:6px}#lbme input{flex:1;font:700 16px Nunito,sans-serif;border:0;border-radius:10px;padding:8px 10px;min-height:44px;background:#fff;color:#1a1440}
 #lbme .err{color:#ffb4a0}
@@ -64,8 +76,10 @@ canvas{display:block;touch-action:none}
 <div id="wrap">
   <canvas id="cv"></canvas>
   <div id="ov"></div>
-  <div id="lb"><div class="lbh"><b class="big">🏆 Rangliste</b><button id="lbx" aria-label="Schließen">✕</button></div>
-    <div id="lbme"></div><ol id="lbl"></ol></div>
+  <div id="lb"><div class="lbh"><div class="tabs"><button data-tab="res">Forschung</button><button data-tab="ach">Erfolge</button><button data-tab="rank">Rangliste</button></div><button id="lbx" aria-label="Schließen">✕</button></div>
+    <div id="pres" class="pane"></div><div id="pach" class="pane"></div>
+    <div id="prank" class="pane"><div id="lbme"></div><ol id="lbl"></ol></div></div>
+  <div id="toast"></div>
 </div>
 <style>
 #panel{width:100%;max-width:560px;margin-top:10px;background:var(--panel);border-radius:14px;padding:8px;min-height:var(--ph,0px);display:flex;flex-direction:column;gap:8px}
@@ -108,8 +122,40 @@ const E={
   golem:{hp:120,spd:.6,rew:12,col:'#2f9c8c',sz:.34},
   boss:{hp:650,spd:.5,rew:60,col:'#d23fb8',sz:.46}
 };
-const stat=t=>{const b=T[t.type],l=t.lvl-1;return{dmg:b.dmg*1.6**l,range:b.range+.3*l,rate:b.rate*.88**l}};
-const upCost=t=>Math.round(T[t.type].cost*.8*t.lvl);
+/* ---------- Dauerhafter Fortschritt: Sterne, Forschung, Erfolge ---------- */
+let M={stars:0,res:{},ach:{},st:{}};try{const m=JSON.parse(localStorage.getItem('ow-meta')||'null');if(m)M=Object.assign(M,m)}catch(e){}
+const saveMeta=()=>{try{localStorage.setItem('ow-meta',JSON.stringify(M))}catch(e){}};
+const rk=k=>M.res[k]||0,st=k=>M.st[k]||0,addSt=(k,n=1)=>{M.st[k]=st(k)+n};
+const RES=[
+  {k:'laser',n:'Laser-Fokus',d:'+10 % Schaden für Laser'},
+  {k:'plasma',n:'Plasma-Kern',d:'+10 % Schaden für Plasma'},
+  {k:'kryo',n:'Tiefkühlung',d:'+10 % Schaden und stärkeres Bremsen für Kryo'},
+  {k:'tesla',n:'Tesla-Spulen',d:'+10 % Schaden für Tesla'},
+  {k:'range',n:'Zielerfassung',d:'+4 % Reichweite für alle Türme'},
+  {k:'cost',n:'Bauplan-Rabatt',d:'−4 % Kosten für Türme und Upgrades'},
+  {k:'gold',n:'Startkapital',d:'+25 Startkristalle in jedem Level'},
+  {k:'loot',n:'Beutejäger',d:'+5 % Kristalle von Aliens'},
+  {k:'shield',n:'Schildgenerator',d:'+2 Schild zu Beginn jedes Levels'}],RMAX=5;
+const ACH=[
+  {k:'l1',n:'Erster Sieg',d:'Schaffe Level 1',s:'lvl',g:1,r:1},
+  {k:'l5',n:'Veteran',d:'Schaffe Level 5',s:'lvl',g:5,r:2},
+  {k:'l10',n:'Kommandant',d:'Schaffe Level 10',s:'lvl',g:10,r:3},
+  {k:'l20',n:'Legende',d:'Schaffe Level 20',s:'lvl',g:20,r:5},
+  {k:'cl',n:'Unverwundbar',d:'Schaffe ein Level ohne Schildverlust',s:'clean',g:1,r:2},
+  {k:'cr',n:'Perfekte Verteidigung',d:'Schaffe Level 10, ohne im ganzen Lauf Schild zu verlieren',s:'cleanRun',g:10,r:5},
+  {k:'fz',n:'Eiszeit',d:'Friere 100 Krabbler ein',s:'frz',g:100,r:2},
+  {k:'ks',n:'Glibber-Putzkolonne',d:'Besiege 500 Glibber',s:'k_slime',g:500,r:2},
+  {k:'kg',n:'Steinbrecher',d:'Besiege 100 Brocken',s:'k_golem',g:100,r:2},
+  {k:'kb',n:'Königsmord',d:'Besiege 10 Alien-Königinnen',s:'k_boss',g:10,r:3},
+  {k:'ch',n:'Kettenreaktion',d:'Triff 5 Aliens mit einem Tesla-Blitz',s:'chain5',g:1,r:1},
+  {k:'bu',n:'Großbaustelle',d:'Baue 50 Türme',s:'built',g:50,r:1},
+  {k:'mx',n:'Volle Power',d:'Rüste einen Turm auf Stufe 3 auf',s:'max3',g:1,r:1},
+  {k:'rs',n:'Wissenschaftler',d:'Kaufe 10 Forschungen',s:'res',g:10,r:2}];
+function checkAch(){let got=0;for(const a of ACH)if(!M.ach[a.k]&&st(a.s)>=a.g){M.ach[a.k]=1;M.stars+=a.r;got=1;toast(`🏅 ${a.n} · +${a.r} ⭐`)}if(got){saveMeta();if(menuOpen)renderMenu();else renderPanel()}}
+const DMGK={arrow:'laser',cannon:'plasma',frost:'kryo',tesla:'tesla'};
+const stat=t=>{const b=T[t.type],l=t.lvl-1;return{dmg:b.dmg*1.6**l*(1+.1*rk(DMGK[t.type])),range:(b.range+.3*l)*(1+.04*rk('range')),rate:b.rate*.88**l}};
+const disc=()=>1-.04*rk('cost'),tcost=k=>Math.round(T[k].cost*disc());
+const upCost=t=>Math.round(T[t.type].cost*.8*t.lvl*disc());
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),panel=document.getElementById('panel'),ov=document.getElementById('ov');
 const $=id=>document.getElementById(id);
@@ -117,7 +163,7 @@ let S,cs=40,dpr=1,speed=1,auto=false,sel=null,enemies=[],proj=[],zaps=[],parts=[
 let best=1;try{best=+localStorage.getItem('orbitwacht-level')||1}catch(e){}
 function saveBest(L){if(L>best){best=L;try{localStorage.setItem('orbitwacht-level',best)}catch(e){}}}
 
-let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1),lives:20,wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?baseWP():genPath(),R}}
+let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1)+25*rk('gold'),lives:20+2*rk('shield'),wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?baseWP():genPath(),R}}
 function start(d){S=d&&d.towers?d:fresh();if(!S.R)S.R=S===d?13:R;R=S.R;if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
 function reset(){setPath(S.wp||BASE);corpses=[];fx=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
 window.claude?.hot?.snapshot?.(()=>running?null:S);
@@ -126,46 +172,50 @@ function hud(){$('gold').textContent=S.gold;$('lives').textContent=S.lives;$('lv
 function towerAt(c,r){return S.towers.find(t=>t.c===c&&t.r===r)}
 
 function makeWave(n){const L=S.level,q=[],cnt=6+Math.floor(n*1.7)+(L-1)*2;for(let i=0;i<cnt;i++){let t='slime';if(n+L>=3&&i%3===1)t='bug';if(n+L>=5&&i%4===3)t='golem';if(n+L>=9&&i%5===0)t='golem';q.push(t)}if(n%5===0)q.push('boss');if(n%10===0)q.push('boss');return q}
-function startWave(){if(running||over)return;S.wave++;queue=makeWave(S.wave);spawnT=0;running=true;hud();renderPanel()}
+let S0=null;
+function startWave(){if(running||over)return;S0=JSON.stringify(S);S.wave++;queue=makeWave(S.wave);spawnT=0;running=true;hud();renderPanel()}
 
 function spawn(type){const b=E[type],m=1.14**(S.wave-1)*(1+.35*(S.level-1));const hp=b.hp*m;enemies.push({type,hp,max:hp,d:-.3,spd:b.spd*(1+Math.min(.5,(S.wave+(S.level-1)*4)*.012)),rew:b.rew,slowT:0,slowA:0,x:0,y:0,dead:false,ph:Math.random()*6})}
 
-function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;S.gold+=e.rew;{const o=SPR[e.type];if(o&&o.img)corpses.push({o,x:e.x,y:e.y,s:E[e.type].sz,flip:Math.cos(e.a||0)<-.3,a:e.a,l:e.type==='boss'?1.6:.9})}hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+e.rew,l:.9})}}
+function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;const loot=Math.round(e.rew*(1+.05*rk('loot')));S.gold+=loot;addSt('k_'+e.type);{const o=SPR[e.type];if(o&&o.img)corpses.push({o,x:e.x,y:e.y,s:E[e.type].sz,flip:Math.cos(e.a||0)<-.3,a:e.a,l:e.type==='boss'?1.6:.9})}hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+loot,l:.9})}}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=.8+Math.random()*2;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.3,col})}}
 
 function update(dt){
   time+=dt;
   if(running&&queue.length){spawnT-=dt;if(spawnT<=0){spawn(queue.shift());spawnT=Math.max(.35,.9-S.wave*.02)}}
   for(const e of enemies){if(e.dead)continue;const sl=e.slowT>0?1-e.slowA:1;e.slowT-=dt;e.d+=e.spd*sl*dt;const p=posAt(Math.max(0,e.d));if(p[0]!==e.x||p[1]!==e.y)e.a=Math.atan2(p[1]-e.y,p[0]-e.x);e.x=p[0];e.y=p[1];
-    if(e.d>=total){e.dead=true;e.esc=true;S.lives-=e.type==='boss'?5:1;hud();if(S.lives<=0)lose()}}
+    if(e.d>=total){e.dead=true;e.esc=true;{const dl=e.type==='boss'?5:1;S.lives-=dl;S.lvlLost=(S.lvlLost||0)+dl;S.runLost=(S.runLost||0)+dl}hud();if(S.lives<=0)lose()}}
   for(const t of S.towers){const s=stat(t),b=T[t.type];t.cd=(t.cd||0)-dt;
     let tg=null;for(const e of enemies){if(e.dead||e.d<0)continue;if(Math.hypot(e.x-t.c-.5,e.y-t.r-.5)<=s.range&&(!tg||e.d>tg.d))tg=e}
     if(tg)t.a=Math.atan2(tg.y-t.r-.5,tg.x-t.c-.5);
     if(tg&&t.cd<=0){t.cd=s.rate;
       if(t.type==='tesla'){let cur=tg,hitL=[tg],pts=[[t.c+.5,t.r+.5],[tg.x,tg.y]];hit(tg,s.dmg);
         for(let k=1;k<b.chain+t.lvl-1;k++){let nx=null,bd=1.6;for(const e of enemies){if(e.dead||hitL.includes(e)||e.d<0)continue;const dd=Math.hypot(e.x-cur.x,e.y-cur.y);if(dd<bd){bd=dd;nx=e}}if(!nx)break;hitL.push(nx);pts.push([nx.x,nx.y]);hit(nx,s.dmg*.7);cur=nx}
-        zaps.push({pts,l:.15})}
+        if(hitL.length>=5)addSt('chain5');zaps.push({pts,l:.15})}
       else proj.push({x:t.c+.5,y:t.r+.5,tg,tx:tg.x,ty:tg.y,dmg:s.dmg,type:t.type,lvl:t.lvl,v:b.ps})}}
   for(const p of proj){if(!p.tg.dead){p.tx=p.tg.x;p.ty=p.tg.y}const dx=p.tx-p.x,dy=p.ty-p.y,dd=Math.hypot(dx,dy),st=p.v*dt;
     if(dd<=st){p.done=true;const b=T[p.type];
       if(b.splash){const r=b.splash+.15*(p.lvl-1);for(const e of enemies)if(!e.dead&&Math.hypot(e.x-p.tx,e.y-p.ty)<=r)hit(e,p.dmg);burst(p.tx,p.ty,'#ffb347',10);fx.push({f0:5,n:5,x:p.tx,y:p.ty,D:r*2.3,l:.45,L:.45})}
-      else{if(!p.tg.dead){if(b.slow){fx.push({f0:2,n:1,x:p.tx,y:p.ty,D:.75,l:.3,L:.3,grow:1});p.tg.slowT=b.st;p.tg.slowA=Math.min(.7,b.slow+.07*(p.lvl-1))}hit(p.tg,p.dmg)}}}
+      else{if(!p.tg.dead){if(b.slow){fx.push({f0:2,n:1,x:p.tx,y:p.ty,D:.75,l:.3,L:.3,grow:1});if(p.tg.type==='bug'&&p.tg.slowT<=0)addSt('frz');p.tg.slowT=b.st;p.tg.slowA=Math.min(.78,b.slow+.07*(p.lvl-1)+.03*rk('kryo'))}hit(p.tg,p.dmg)}}}
     else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.a=Math.atan2(dy,dx)}}
   proj=proj.filter(p=>!p.done);enemies=enemies.filter(e=>!e.dead);
   for(const f of fx)f.l-=dt;fx=fx.filter(f=>f.l>0);for(const c of corpses)c.l-=dt;corpses=corpses.filter(c=>c.l>0);for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
   for(const t of texts){t.y-=dt*.8;t.l-=dt}texts=texts.filter(t=>t.l>0);
   if(running&&!queue.length&&!enemies.length&&!over){running=false;const bonus=20+S.wave*3;S.gold+=bonus;hud();texts.push({x:4.5,y:R/2,s:'Welle geschafft! +'+bonus,l:1.6,big:1});
-    renderPanel();autoT=2.5;submitScore();if(S.wave>=WAVES)levelDone()}
+    renderPanel();autoT=2.5;submitScore();checkAch();saveMeta();if(S.wave>=WAVES)levelDone();saveGame()}
   if(auto&&!running&&!over){autoT-=dt;if(autoT<=0)startWave()}
 }
 
-function levelDone(){over=true;saveBest(S.level+1);const keep=Math.floor(S.gold*.25);
-  ov.innerHTML=`<div class="big">Level ${S.level} geschafft!</div><div>${planet().name} ist sicher.<br>Im nächsten Level wartet ein neuer Planet mit neuem Weg.<br>Du nimmst ${GEM} ${keep} (25 %) mit.</div><button id="again">Weiter zu Level ${S.level+1}</button>`;ov.classList.add('on');
-  $('again').onclick=()=>{const n=fresh(S.level+1);n.gold+=keep;S=n;bgc=null;reset()}}
-function lose(){if(over)return;over=true;running=false;submitScore();
+function levelDone(){over=true;running=false;saveBest(S.level+1);const keep=Math.floor(S.gold*.25);
+  if(!S.paid){S.paid=S.earned=1+(S.lvlLost?0:1)+(S.level%5===0?1:0);M.stars+=S.earned;M.st.lvl=Math.max(st('lvl'),S.level);if(!S.lvlLost)addSt('clean');if(!S.runLost)M.st.cleanRun=Math.max(st('cleanRun'),S.level);saveMeta();saveGame()}
+  const why=['Level geschafft'].concat(S.lvlLost?[]:['ohne Schildverlust']).concat(S.level%5===0?['Boss-Level']:[]).join(' · ');
+  ov.innerHTML=`<div class="big">Level ${S.level} geschafft!</div><div class="earn">+${S.earned} ⭐ <small>${why}</small></div><div>${planet().name} ist sicher. Im nächsten Level wartet ein neuer Planet mit neuem Weg.<br>Du nimmst ${GEM} ${keep} (25 %) mit.</div><div class="row" style="width:100%;max-width:340px"><button id="ovres" style="background:var(--panel2)">⭐ Forschung</button><button id="again">Weiter zu Level ${S.level+1}</button></div>`;ov.classList.add('on');
+  $('ovres').onclick=()=>openMenu('res');
+  $('again').onclick=()=>{const n=fresh(S.level+1);n.gold+=keep;n.runLost=S.runLost||0;S=n;bgc=null;reset();saveGame()};checkAch()}
+function lose(){if(over)return;over=true;running=false;submitScore();saveMeta();try{localStorage.removeItem('ow-save')}catch(e){}
   ov.innerHTML=`<div class="big">Die Kolonie ist gefallen</div><div>${planet().name}</div><div>Du hast Level ${S.level}, Welle ${S.wave} erreicht · Rekord: Level ${best}</div><button id="again">Nochmal spielen</button>`;ov.classList.add('on');
-  $('again').onclick=()=>{S=fresh(1);bgc=null;reset()}}
+  $('again').onclick=()=>{S=fresh(1);bgc=null;reset();saveGame()}}
 
 /* ---------- Zeichnen ---------- */
 const stars=[];{let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<110;i++)stars.push([rnd()*C,rnd()*R,rnd()*.05+.015,rnd()*6])}
@@ -296,10 +346,10 @@ function renderPanel(){
   if(t){const b=T[t.type],s=stat(t),uc=upCost(t),sell=Math.round(t.spent*.7);
     h=`<div class="info"><b>${b.ico} ${b.name}turm · Stufe ${t.lvl}</b><br>Schaden ${Math.round(s.dmg)} · Reichweite ${s.range.toFixed(1)} · alle ${s.rate.toFixed(2)} s</div>
     <div class="row">${t.lvl<3?`<button class="go" id="up" data-c="${uc}">Aufrüsten ${GEM}${uc}</button>`:`<button disabled>Max. Stufe</button>`}<button id="sell">Verkaufen +${sell}</button><button id="x">✕</button></div>`}
-  else if(sel){h=`<div class="row">${Object.entries(T).map(([k,b])=>`<button class="tw" data-k="${k}" data-c="${b.cost}"><img src="sprites/icon-${k}.png" alt="">${b.name}<span>${GEM}${b.cost}</span></button>`).join('')}</div>
+  else if(sel){h=`<div class="row">${Object.entries(T).map(([k,b])=>`<button class="tw" data-k="${k}" data-c="${tcost(k)}"><img src="sprites/icon-${k}.png" alt="">${b.name}<span>${GEM}${tcost(k)}</span></button>`).join('')}</div>
     <div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Turm wählen</span><button id="x" style="min-height:32px;padding:2px 12px;font-size:13px">Abbrechen</button></div>`}
   else{h=`<div class="hint" id="status">${running?`Welle ${S.wave}/${WAVES} läuft – noch ${queue.length+enemies.length} Gegner`:S.wave?`Welle ${S.wave}/${WAVES} geschafft. Bau nach und starte die nächste!`:`Level ${S.level}: Baue Türme neben den Weg und starte die erste Welle.`} · ${planet().name} · Rekord: Level ${best}</div>
-    <div class="row"><button class="go" id="go" ${running?'disabled':''}>▶ Welle ${S.wave+1} starten</button><button id="spd" style="flex:.45">${speed}×</button><button id="auto" style="flex:.55">Auto ${auto?'an':'aus'}</button><button id="rank" style="flex:.3" aria-label="Rangliste">🏆</button></div>`}
+    <div class="row"><button class="go" id="go" ${running?'disabled':''}>▶ Welle ${S.wave+1} starten</button><button id="spd" style="flex:.45">${speed}×</button><button id="auto" style="flex:.55">Auto ${auto?'an':'aus'}</button><button id="rank" style="flex:.42" aria-label="Menü: Forschung, Erfolge, Rangliste">⭐${M.stars}</button></div>`}
   panel.innerHTML=h;afford();
 }
 function afford(){for(const b of panel.querySelectorAll('[data-c]'))b.disabled=S.gold<+b.dataset.c}
@@ -307,10 +357,10 @@ panel.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b
   if(b.id==='go')startWave();
   else if(b.id==='spd'){speed=speed===3?1:speed+1;renderPanel()}
   else if(b.id==='auto'){auto=!auto;autoT=1.5;renderPanel()}
-  else if(b.id==='rank')openLb()
+  else if(b.id==='rank')openMenu('res')
   else if(b.id==='x'){sel=null;renderPanel()}
-  else if(b.dataset.k){const k=b.dataset.k,c=T[k].cost;if(S.gold<c)return;S.gold-=c;S.towers.push({c:sel.c,r:sel.r,type:k,lvl:1,spent:c,a:-Math.PI/2});hud();renderPanel()}
-  else if(b.id==='up'){const t=towerAt(sel.c,sel.r),c=upCost(t);if(S.gold<c)return;S.gold-=c;t.spent+=c;t.lvl++;hud();renderPanel()}
+  else if(b.dataset.k){const k=b.dataset.k,c=tcost(k);if(S.gold<c)return;S.gold-=c;S.towers.push({c:sel.c,r:sel.r,type:k,lvl:1,spent:c,a:-Math.PI/2});addSt('built');hud();renderPanel();checkAch()}
+  else if(b.id==='up'){const t=towerAt(sel.c,sel.r),c=upCost(t);if(S.gold<c)return;S.gold-=c;t.spent+=c;t.lvl++;if(t.lvl===3)addSt('max3');hud();renderPanel();checkAch()}
   else if(b.id==='sell'){const t=towerAt(sel.c,sel.r);S.gold+=Math.round(t.spent*.7);S.towers=S.towers.filter(x=>x!==t);sel=null;hud();renderPanel()}
 });
 cv.addEventListener('pointerdown',ev=>{if(over)return;const r=cv.getBoundingClientRect(),c=Math.floor((ev.clientX-r.left)/r.width*C),rr=Math.floor((ev.clientY-r.top)/r.height*R);
@@ -339,8 +389,22 @@ async function rpc(fn,body){const r=await fetch(SB+fn,{method:'POST',headers:{ap
   if(!r.ok){let m='Server-Fehler';try{m=JSON.parse(t).message||m}catch(e){}throw new Error(m)}return t?JSON.parse(t):null}
 function submitScore(){if(!me.name)return Promise.resolve();return rpc('ow_submit_score',{p_player:me.id,p_secret:me.secret,p_name:me.name,p_level:S.level,p_wave:Math.min(S.wave,WAVES)}).catch(()=>{})}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function openLb(){lbOpen=true;$('lb').classList.add('on');renderMe();loadLb()}
-$('lbx').onclick=()=>{lbOpen=false;$('lb').classList.remove('on')};
+let menuOpen=false,tab='res';
+function openMenu(t){tab=t||tab;menuOpen=lbOpen=true;$('lb').classList.add('on');renderMenu()}
+$('lbx').onclick=()=>{menuOpen=lbOpen=false;$('lb').classList.remove('on');renderPanel()};
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{tab=b.dataset.tab;renderMenu()};
+const sbar=()=>`<div class="sbar"><span>Deine Sterne</span><b>⭐ ${M.stars}</b></div>`;
+function renderMenu(){for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.tab===tab);
+  for(const p of['res','ach','rank'])$('p'+p).classList.toggle('on',p===tab);
+  if(tab==='res')$('pres').innerHTML=sbar()+`<div class="hint">Sterne gibt es für jedes geschaffte Level (+1 ohne Schildverlust, +1 bei Boss-Leveln) und für Erfolge. Forschung gilt dauerhaft.</div>`+RES.map(r=>{const l=rk(r.k),c=l+1;return`<div class="it"><span class="t">${r.n}</span>${l<RMAX?`<button data-r="${r.k}" ${M.stars<c?'disabled':''}>${c} ⭐</button>`:`<span class="rw">Max.</span>`}<span class="d">${r.d}</span><span class="pips">${Array.from({length:RMAX},(_,i)=>`<i class="${i<l?'f':''}"></i>`).join('')}</span></div>`}).join('');
+  else if(tab==='ach'){const n=ACH.filter(a=>M.ach[a.k]).length;$('pach').innerHTML=sbar()+`<div class="hint">${n} von ${ACH.length} Erfolgen freigeschaltet</div>`+ACH.map(a=>{const v=Math.min(st(a.s),a.g),dn=M.ach[a.k];return`<div class="it ${dn?'done':''}"><span class="t">${dn?'🏅 ':''}${a.n}</span><span class="rw">+${a.r} ⭐</span><span class="d">${a.d}</span>${dn?'':`<span class="bar"><i style="width:${v/a.g*100}%"></i></span>`}</div>`}).join('')}
+  else{renderMe();loadLb()}}
+$('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b||b.disabled)return;const k=b.dataset.r,c=rk(k)+1;if(M.stars<c||rk(k)>=RMAX)return;M.stars-=c;M.res[k]=rk(k)+1;addSt('res');saveMeta();renderMenu();checkAch();hud()});
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+/* ---------- Speichern & Fortsetzen ---------- */
+function saveGame(){try{if(over&&S.lives<=0)return localStorage.removeItem('ow-save');localStorage.setItem('ow-save',running&&S0?S0:JSON.stringify(S))}catch(e){}}
+setInterval(saveGame,3000);addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();saveMeta()}});
+function loadGame(){try{const d=JSON.parse(localStorage.getItem('ow-save')||'null');return d&&d.towers&&d.wp?d:null}catch(e){return null}}
 function renderMe(err){const box=$('lbme');
   if(me.name)box.innerHTML=`<div>Du spielst als <b>${esc(me.name)}</b> · dein Fortschritt wird nach jeder Welle eingetragen.</div>`;
   else box.innerHTML=`<div>Wähle einen Namen, um in die Rangliste zu kommen:</div><div class="r"><input id="lbn" maxlength="16" placeholder="Dein Name" autocomplete="nickname"><button class="go" id="lbgo">Eintragen</button></div>${err?`<div class="err">${esc(err)}</div>`:''}`;
@@ -355,7 +419,7 @@ async function loadLb(){const ol=$('lbl');ol.innerHTML='<li class="msg">Lade …
   catch(e){ol.innerHTML='<li class="msg">Rangliste gerade nicht erreichbar. Sie funktioniert in der Online-Version auf GitHub Pages.</li>'}}
 
 const PH=122;document.documentElement.style.setProperty('--ph',PH+'px');
-const boot=d=>{if(!(d&&d.towers))R=calcR();start(d);fit();requestAnimationFrame(loop)};
+const boot=d=>{if(!(d&&d.towers))d=loadGame();if(!(d&&d.towers))R=calcR();start(d);fit();if(S.wave>=WAVES)levelDone();else if(d&&d.towers&&(d.level>1||d.wave||d.towers.length))toast(`Spielstand geladen · Level ${S.level}, Welle ${S.wave}/${WAVES}`);requestAnimationFrame(loop)};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>

@@ -6,6 +6,9 @@ Ein Weltraum-Tower-Defense-Spiel fürs iPhone (Hochformat), komplett in einer HT
 Online spielen: https://ibaked161.github.io/Orbitwacht/ – oder `index.html` im Browser öffnen – oder über GitHub Pages hosten und auf dem iPhone zum Home-Bildschirm hinzufügen.
 
 ## Inhalt
+- Speichern & Fortsetzen: Spielstand wird automatisch gesichert (laufende Welle startet beim Fortsetzen neu)
+- Forschungsbaum: Sterne aus Leveln und Erfolgen für dauerhafte Boni (Schaden, Reichweite, Rabatt, Startkristalle, Beute, Schild)
+- 14 Erfolge mit Stern-Belohnungen
 - Online-Rangliste (Supabase): Name wählen, höchstes Level + Welle wird nach jeder Welle eingetragen
 - Endlos-Modus: jedes Level hat 10 Wellen, danach geht es auf einem neuen Planeten mit zufällig erzeugtem Weg weiter – Gegner werden pro Level stärker
 - 4 Türme: Laser, Plasma (Flächenschaden), Kryo (verlangsamt), Tesla (Kettenblitz) – je 3 Stufen
