@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Orbitwacht Tower Defense</title>
-<meta name="claude:search" content="Ein Sci-Fi-Tower-Defense-Spiel im Hochformat für das iPhone. Auf einer zufällig gewählten Planetenoberfläche (Rostwüste, Eisplanet oder Lavaplanet) baut man Laser-, Plasma-, Kryo- und Teslatürme neben einem Staubweg, um Wellen von Aliens wie Glibbern, Krabblern, Brocken und einer Alien-Königin von der Kolonie-Kuppel fernzuhalten. Türme lassen sich aufrüsten und verkaufen. Ähnlich wie Kingdom Rush oder Bloons TD.">
+<meta name="claude:search" content="Ein Sci-Fi-Tower-Defense-Spiel im Hochformat für das iPhone. Auf einer zufällig gewählten Planetenoberfläche (Pilzplanet, Eisplanet oder Lavaplanet) baut man Laser-, Plasma-, Kryo- und Teslatürme neben einem Staubweg, um Wellen von Aliens wie Glibbern, Krabblern, Brocken und einer Alien-Königin von der Kolonie-Kuppel fernzuhalten. Türme lassen sich aufrüsten und verkaufen. Ähnlich wie Kingdom Rush oder Bloons TD.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.png">
 <link rel="manifest" href="manifest.json">
@@ -164,7 +164,7 @@ let best=1;try{best=+localStorage.getItem('orbitwacht-level')||1}catch(e){}
 function saveBest(L){if(L>best){best=L;try{localStorage.setItem('orbitwacht-level',best)}catch(e){}}}
 
 let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1)+25*rk('gold'),lives:20+2*rk('shield'),wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?baseWP():genPath(),R}}
-function start(d){S=d&&d.towers?d:fresh();if(!S.R)S.R=S===d?13:R;R=S.R;if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
+function start(d){S=d&&d.towers?d:fresh();if(!S.R)S.R=S===d?13:R;R=S.R;if(!S.planet||!PL.some(p=>p.id===S.planet))S.planet='pilz';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
 function reset(){setPath(S.wp||BASE);corpses=[];fx=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
 window.claude?.hot?.snapshot?.(()=>running?null:S);
 
@@ -221,7 +221,7 @@ function lose(){if(over)return;over=true;running=false;submitScore();saveMeta();
 const stars=[];{let s=7;const rnd=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<110;i++)stars.push([rnd()*C,rnd()*R,rnd()*.05+.015,rnd()*6])}
 let bgc=null,bgcs=0;
 const PL=[
-  {id:'mars',name:'Rostwüste',base:'#b9562f',edge:'#8f3c22',lane:['#d98f5c','#e6a774'],spk:['rgba(150,70,40,.3)','rgba(255,220,180,.35)'],dot:'rgba(60,15,5,.25)',dash:'rgba(150,70,40,.35)',shade:'rgba(60,15,5,.35)'},
+  {id:'pilz',name:'Pilzplanet',base:'#13283a',edge:'#08131d',lane:['#8fa3b0','#a9bac4'],spk:['rgba(120,230,255,.3)','rgba(255,255,255,.4)'],dot:'rgba(255,255,255,.14)',dash:'rgba(120,230,255,.4)',shade:'rgba(0,0,0,.45)'},
   {id:'eis',name:'Eisplanet',base:'#bfe0ee',edge:'#7fa6c4',lane:['#e9f4fb','#f7fbff'],spk:['rgba(120,160,200,.3)','rgba(255,255,255,.6)'],dot:'rgba(40,80,120,.25)',dash:'rgba(110,150,190,.4)',shade:'rgba(40,70,110,.3)'},
   {id:'lava',name:'Lavaplanet',base:'#2a2228',edge:'#120c10',lane:['#4d3d43','#5b494f'],spk:['rgba(255,120,60,.25)','rgba(0,0,0,.35)'],dot:'rgba(255,255,255,.14)',dash:'rgba(255,130,60,.4)',shade:'rgba(0,0,0,.45)'}];
 const IMG={};for(const p of PL)for(const f of[p.id,'weg-'+p.id]){const im=new Image();im.onload=()=>{IMG[f]=im;bgc=null};im.src=f+'.jpg'}

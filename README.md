@@ -13,15 +13,15 @@ Online spielen: https://ibaked161.github.io/Orbitwacht/ – oder `index.html` im
 - Endlos-Modus: jedes Level hat 10 Wellen, danach geht es auf einem neuen Planeten mit zufällig erzeugtem Weg weiter – Gegner werden pro Level stärker
 - 4 Türme: Laser, Plasma (Flächenschaden), Kryo (verlangsamt), Tesla (Kettenblitz) – je 3 Stufen
 - 4 Aliens: Glibber, Krabbler, Brocken, Alien-Königin (Boss alle 5 Wellen)
-- 3 Planeten (zufällig pro Spiel): Rostwüste, Eisplanet, Lavaplanet
+- 3 Planeten (zufällig pro Spiel): Pilzplanet, Eisplanet, Lavaplanet
 
 ## Dateien
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Das komplette Spiel |
-| `mars.jpg`, `eis.jpg`, `lava.jpg` | Bodentexturen |
+| `pilz.jpg`, `eis.jpg`, `lava.jpg` | Bodentexturen |
 | `sprites/sockel.png`, `sprites/turm-*.png` | Turm-Sprites: Sockel in 3 Stufen, pro Turm 3 Köpfe (nach rechts) + Geschoss |
 | `sprites/fx.png` | Portal, Kolonie, Frost-Treffer, Kristall, Schild, Explosion (5 Frames) |
 | `apple-touch-icon.png`, `icon-*.png`, `manifest.json` | App-Symbol für den Home-Bildschirm |
 | `sprites/*.png` | Alien-Sprites (Glibber, Krabbler, Brocken, Königin): je 4 Lauf-Frames + Tod-Frame à 192×192 |
-| `weg-mars.jpg`, `weg-eis.jpg`, `weg-lava.jpg` | Wegtexturen |
+| `weg-pilz.jpg`, `weg-eis.jpg`, `weg-lava.jpg` | Wegtexturen |
