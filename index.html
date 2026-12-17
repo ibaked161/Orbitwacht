@@ -109,7 +109,7 @@ function saveBest(L){if(L>best){best=L;try{localStorage.setItem('orbitwacht-leve
 
 let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1),lives:20,wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?BASE:genPath()}}
 function start(d){S=d&&d.towers?d:fresh();if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
-function reset(){setPath(S.wp||BASE);enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
+function reset(){setPath(S.wp||BASE);corpses=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
 window.claude?.hot?.snapshot?.(()=>running?null:S);
 
 function hud(){$('gold').textContent=S.gold;$('lives').textContent=S.lives;$('lvl').textContent=S.level;$('wave').textContent=S.wave+'/'+WAVES}
@@ -120,7 +120,7 @@ function startWave(){if(running||over)return;S.wave++;queue=makeWave(S.wave);spa
 
 function spawn(type){const b=E[type],m=1.14**(S.wave-1)*(1+.35*(S.level-1));const hp=b.hp*m;enemies.push({type,hp,max:hp,d:-.3,spd:b.spd*(1+Math.min(.5,(S.wave+(S.level-1)*4)*.012)),rew:b.rew,slowT:0,slowA:0,x:0,y:0,dead:false,ph:Math.random()*6})}
 
-function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;S.gold+=e.rew;hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+e.rew,l:.9})}}
+function hit(e,dmg){if(e.dead)return;e.hp-=dmg;if(e.hp<=0){e.dead=true;S.gold+=e.rew;{const o=SPR[e.type];if(o&&o.img)corpses.push({o,x:e.x,y:e.y,s:E[e.type].sz,flip:Math.cos(e.a||0)<-.3,l:.9})}hud();burst(e.x,e.y,E[e.type].col,10);texts.push({x:e.x,y:e.y-.3,s:'+'+e.rew,l:.9})}}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=.8+Math.random()*2;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.3,col})}}
 
 function update(dt){
@@ -142,7 +142,7 @@ function update(dt){
       else{if(!p.tg.dead){if(b.slow){p.tg.slowT=b.st;p.tg.slowA=Math.min(.7,b.slow+.07*(p.lvl-1))}hit(p.tg,p.dmg)}}}
     else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.a=Math.atan2(dy,dx)}}
   proj=proj.filter(p=>!p.done);enemies=enemies.filter(e=>!e.dead);
-  for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
+  for(const c of corpses)c.l-=dt;corpses=corpses.filter(c=>c.l>0);for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
   for(const t of texts){t.y-=dt*.8;t.l-=dt}texts=texts.filter(t=>t.l>0);
   if(running&&!queue.length&&!enemies.length&&!over){running=false;const bonus=20+S.wave*3;S.gold+=bonus;hud();texts.push({x:4.5,y:6.5,s:'Welle geschafft! +'+bonus,l:1.6,big:1});
@@ -165,6 +165,11 @@ const PL=[
   {id:'eis',name:'Eisplanet',base:'#bfe0ee',edge:'#7fa6c4',lane:['#e9f4fb','#f7fbff'],spk:['rgba(120,160,200,.3)','rgba(255,255,255,.6)'],dot:'rgba(40,80,120,.25)',dash:'rgba(110,150,190,.4)',shade:'rgba(40,70,110,.3)'},
   {id:'lava',name:'Lavaplanet',base:'#2a2228',edge:'#120c10',lane:['#4d3d43','#5b494f'],spk:['rgba(255,120,60,.25)','rgba(0,0,0,.35)'],dot:'rgba(255,255,255,.14)',dash:'rgba(255,130,60,.4)',shade:'rgba(0,0,0,.45)'}];
 const IMG={};for(const p of PL)for(const f of[p.id,'weg-'+p.id]){const im=new Image();im.onload=()=>{IMG[f]=im;bgc=null};im.src=f+'.jpg'}
+// Gegner-Sprites: eine Reihe aus 4 Lauf-Frames + 1 Tod-Frame
+const SPR={slime:{src:'sprites/glibber.png',n:5,cell:192,k:3.3,top:2.45}};
+for(const o of Object.values(SPR)){const im=new Image();im.onload=()=>{o.img=im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(140,215,255,.55)';g.fillRect(0,0,c.width,c.height);o.ice=c};im.src=o.src}
+function sprite(o,f,x,y,D,flip,ice){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(ice&&o.ice||o.img,f*o.cell,0,o.cell,o.cell,-D/2,-D,D,D);ctx.restore()}
+let corpses=[];
 const planet=()=>PL.find(p=>p.id===S.planet)||PL[0];
 function bg(){const c=document.createElement('canvas');c.width=C*cs*dpr;c.height=R*cs*dpr;const g=c.getContext('2d');g.setTransform(cs*dpr,0,0,cs*dpr,0,0);
   const P=planet(),im=IMG[P.id],TS=4.5;
@@ -214,16 +219,18 @@ function draw(){
     for(let i=0;i<t.lvl;i++){ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(x-.18+i*.18,y+.43,.05,0,7);ctx.fill()}}
   // Gegner (Aliens)
   const eye=(ex,ey,r,col)=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,r,0,7);ctx.fill();ctx.fillStyle=col||'#111';ctx.beginPath();ctx.arc(ex+r*.2,ey+r*.1,r*.5,0,7);ctx.fill()};
+  for(const c of corpses){ctx.globalAlpha=Math.min(1,c.l*2);sprite(c.o,4,c.x,c.y+c.s,c.s*c.o.k,c.flip)}ctx.globalAlpha=1;
   for(const e of enemies){if(e.d<0)continue;const b=E[e.type],s=b.sz,x=e.x,y=e.y,w=Math.sin(time*9+e.ph),col=e.slowT>0?'#9fe6ff':b.col;
     ctx.fillStyle=planet().shade;ctx.beginPath();ctx.ellipse(x,y+s*.85,s*.95,s*.3,0,0,7);ctx.fill();
     ctx.save();ctx.translate(x,y);
-    if(e.type==='slime'){ // Glibber: grüner Alien mit Fühlern und einem Auge
+    if(e.type==='slime'){ // Glibber
+      const o=SPR.slime;if(o.img){const f=Math.floor(time*7*(e.slowT>0?.5:1)+e.ph*3)%4;sprite(o,f,0,s,s*o.k,Math.cos(e.a||0)<-.3,e.slowT>0)}else{ // Glibber: grüner Alien mit Fühlern und einem Auge
       const sq=1+w*.06;ctx.fillStyle=col;
       ctx.strokeStyle=col;ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(-s*.35,-s*.6);ctx.lineTo(-s*.6,-s*1.2+w*.03);ctx.moveTo(s*.35,-s*.6);ctx.lineTo(s*.6,-s*1.2-w*.03);ctx.stroke();
       ctx.fillStyle='#ffe14d';ctx.beginPath();ctx.arc(-s*.6,-s*1.2+w*.03,.045,0,7);ctx.arc(s*.6,-s*1.2-w*.03,.045,0,7);ctx.fill();
       ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,0,s*sq,s*(2-sq)*.95,0,0,7);ctx.fill();
       ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(0,s*.45,s*.8,s*.35,0,0,Math.PI);ctx.fill();
-      eye(0,-s*.12,s*.42);ctx.strokeStyle='#2a5a1a';ctx.lineWidth=.025;ctx.beginPath();ctx.arc(0,s*.38,s*.2,.2,Math.PI-.2);ctx.stroke()}
+      eye(0,-s*.12,s*.42);ctx.strokeStyle='#2a5a1a';ctx.lineWidth=.025;ctx.beginPath();ctx.arc(0,s*.38,s*.2,.2,Math.PI-.2);ctx.stroke()}}
     else if(e.type==='bug'){ // Krabbler: Spinnen-Alien
       ctx.rotate(e.a||0);ctx.strokeStyle='#4a2080';ctx.lineWidth=.035;
       for(const sd of[-1,1])for(let k=0;k<3;k++){const lw=Math.sin(time*18+k*2+(sd>0?1.5:0))*.08;ctx.beginPath();ctx.moveTo((k-1)*s*.45,0);ctx.lineTo((k-1)*s*.5+lw,sd*s*.85);ctx.lineTo((k-1)*s*.7+lw,sd*s*1.2);ctx.stroke()}
@@ -245,7 +252,7 @@ function draw(){
       eye(-s*.4,-s*.15,s*.2,'#6a0dad');eye(s*.4,-s*.15,s*.2,'#6a0dad');eye(0,-s*.35,s*.24,'#6a0dad');
       ctx.strokeStyle='#4a0a3e';ctx.lineWidth=.04;ctx.beginPath();ctx.arc(0,s*.25,s*.3,.3,Math.PI-.3);ctx.stroke()}
     ctx.restore();
-    if(e.hp<e.max){const hw=Math.max(.5,s*2),top=e.type==='boss'||e.type==='slime'?s*1.3:s;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-hw/2,y-top-.2,hw,.08);ctx.fillStyle=e.hp/e.max>.4?'#62e05a':'#ff5a3c';ctx.fillRect(x-hw/2,y-top-.2,hw*e.hp/e.max,.08)}}
+    if(e.hp<e.max){const hw=Math.max(.5,s*2),top=SPR[e.type]&&SPR[e.type].img?s*SPR[e.type].top:e.type==='boss'||e.type==='slime'?s*1.3:s;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-hw/2,y-top-.2,hw,.08);ctx.fillStyle=e.hp/e.max>.4?'#62e05a':'#ff5a3c';ctx.fillRect(x-hw/2,y-top-.2,hw*e.hp/e.max,.08)}}
   // Geschosse
   for(const p of proj){const b=T[p.type];ctx.shadowColor=b.col;ctx.shadowBlur=6*dpr;ctx.fillStyle=b.pc;
     if(p.type==='arrow'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a||0);ctx.fillRect(-.18,-.025,.36,.05);ctx.restore()}
