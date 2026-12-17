@@ -173,6 +173,10 @@ const SPR={
   boss:{src:'sprites/koenigin.png',cell:192,k:3.1,top:2.35,fps:6,glow:'#d23fb8'}};
 for(const o of Object.values(SPR)){const im=new Image();im.onload=()=>{o.img=im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(140,215,255,.55)';g.fillRect(0,0,c.width,c.height);o.ice=c};im.src=o.src}
 function sprite(o,f,x,y,D,flip,ice,ang){ctx.save();ctx.translate(x,y);if(o.rot)ctx.rotate(ang||0);else if(flip)ctx.scale(-1,1);ctx.drawImage(ice&&o.ice||o.img,f*o.cell,0,o.cell,o.cell,-D/2,o.rot?-D/2:-D,D,D);ctx.restore()}
+// Turm-Sprites: Sockel (3 Stufen) + pro Turm 3 Köpfe (zeigen nach rechts) + Geschoss
+const SOCK={src:'sprites/sockel.png'},TS={arrow:{src:'sprites/turm-laser.png',h:1.43,p:.88},cannon:{src:'sprites/turm-plasma.png',h:1.09,p:.73},frost:{src:'sprites/turm-kryo.png',h:1.52,p:.76},tesla:{src:'sprites/turm-tesla.png',h:.79,p:.86}};
+for(const o of[SOCK,...Object.values(TS)]){const im=new Image();im.onload=()=>{o.img=im};im.src=o.src}
+function cellDraw(im,f,x,y,D,ang){const c=im.height;ctx.save();ctx.translate(x,y);if(ang)ctx.rotate(ang);ctx.drawImage(im,f*c,0,c,c,-D/2,-D/2,D,D);ctx.restore()}
 let corpses=[];
 const planet=()=>PL.find(p=>p.id===S.planet)||PL[0];
 function bg(){const c=document.createElement('canvas');c.width=C*cs*dpr;c.height=R*cs*dpr;const g=c.getContext('2d');g.setTransform(cs*dpr,0,0,cs*dpr,0,0);
@@ -211,7 +215,9 @@ function draw(){
     if(rg){ctx.fillStyle='rgba(120,200,255,.08)';ctx.strokeStyle='rgba(160,230,255,.6)';ctx.lineWidth=.03;ctx.beginPath();ctx.arc(sel.c+.5,sel.r+.5,rg,0,7);ctx.fill();ctx.stroke()}}
   // Türme
   const hex=(x,y,r)=>{ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath()};
-  for(const t of S.towers){const b=T[t.type],x=t.c+.5,y=t.r+.5;
+  for(const t of S.towers){const b=T[t.type],x=t.c+.5,y=t.r+.5,ts=TS[t.type];
+    if(ts.img&&SOCK.img){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y+.08,.47,.42,0,0,7);ctx.fill();
+      cellDraw(SOCK.img,t.lvl-1,x,y,1.04,0);cellDraw(ts.img,t.lvl-1,x,y,ts.h,t.type==='tesla'?time*.5:(t.a??-Math.PI/2));continue}
     ctx.fillStyle='#262c40';hex(x,y+.04,.42);ctx.fill();ctx.fillStyle='#4a5370';hex(x,y,.4);ctx.fill();ctx.fillStyle='#2e3550';hex(x,y,.3);ctx.fill();
     ctx.shadowColor=b.col;ctx.shadowBlur=8*dpr;ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(x,y,.17,0,7);ctx.fill();ctx.shadowBlur=0;
     ctx.save();ctx.translate(x,y);ctx.rotate(t.a||-Math.PI/2);
@@ -262,11 +268,11 @@ function draw(){
     ctx.restore();
     if(e.hp<e.max){const hw=Math.max(.5,s*2),top=SPR[e.type]&&SPR[e.type].img?s*SPR[e.type].top:e.type==='boss'||e.type==='slime'?s*1.3:s;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-hw/2,y-top-.2,hw,.08);ctx.fillStyle=e.hp/e.max>.4?'#62e05a':'#ff5a3c';ctx.fillRect(x-hw/2,y-top-.2,hw*e.hp/e.max,.08)}}
   // Geschosse
-  for(const p of proj){const b=T[p.type];ctx.shadowColor=b.col;ctx.shadowBlur=6*dpr;ctx.fillStyle=b.pc;
+  for(const p of proj){const b=T[p.type],ts=TS[p.type];if(ts.img){cellDraw(ts.img,3,p.x,p.y,ts.p,p.a||0);continue}ctx.shadowColor=b.col;ctx.shadowBlur=6*dpr;ctx.fillStyle=b.pc;
     if(p.type==='arrow'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a||0);ctx.fillRect(-.18,-.025,.36,.05);ctx.restore()}
     else{ctx.beginPath();ctx.arc(p.x,p.y,p.type==='cannon'?.11:.07,0,7);ctx.fill()}}
   ctx.shadowBlur=0;
-  for(const z of zaps){ctx.strokeStyle=`rgba(220,200,255,${z.l/.15})`;ctx.lineWidth=.06;ctx.shadowColor='#b48cff';ctx.shadowBlur=8*dpr;ctx.beginPath();z.pts.forEach(([x,y],i)=>{const jx=i?(Math.random()-.5)*.15:0,jy=i?(Math.random()-.5)*.15:0;i?ctx.lineTo(x+jx,y+jy):ctx.moveTo(x,y)});ctx.stroke();ctx.shadowBlur=0}
+  for(const z of zaps){ctx.strokeStyle=`rgba(220,200,255,${z.l/.15})`;ctx.lineWidth=.06;ctx.shadowColor='#b48cff';ctx.shadowBlur=8*dpr;ctx.beginPath();z.pts.forEach(([x,y],i)=>{const jx=i?(Math.random()-.5)*.15:0,jy=i?(Math.random()-.5)*.15:0;i?ctx.lineTo(x+jx,y+jy):ctx.moveTo(x,y)});ctx.stroke();ctx.shadowBlur=0;if(TS.tesla.img)for(const[x,y]of z.pts.slice(1))cellDraw(TS.tesla.img,3,x,y,TS.tesla.p*(.4+z.l/.15*.6),Math.random()*6.28)}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.6);ctx.fillStyle=p.col;ctx.fillRect(p.x-.04,p.y-.04,.08,.08)}ctx.globalAlpha=1;
   ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=Math.min(1,t.l*2);ctx.font=`800 ${t.big?.42:.28}px Orbitron,sans-serif`;ctx.lineWidth=.08;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(t.s,t.x,t.y);ctx.fillStyle='#ffd34d';ctx.fillText(t.s,t.x,t.y)}ctx.globalAlpha=1;
   if(!running&&S.wave===0&&!sel){ctx.font='800 .3px Orbitron,sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.07;const m='Tippe auf ein freies Feld';ctx.strokeText(m,4.5,6);ctx.fillText(m,4.5,6);ctx.strokeText('um zu bauen',4.5,6.45);ctx.fillText('um zu bauen',4.5,6.45)}
