@@ -3,9 +3,10 @@
 Ein Weltraum-Tower-Defense-Spiel fürs iPhone (Hochformat), komplett in einer HTML-Datei mit Canvas.
 
 ## Spielen
-`index.html` im Browser öffnen – oder über GitHub Pages hosten und auf dem iPhone zum Home-Bildschirm hinzufügen.
+Online spielen: https://ibaked161.github.io/Orbitwacht/ – oder `index.html` im Browser öffnen – oder über GitHub Pages hosten und auf dem iPhone zum Home-Bildschirm hinzufügen.
 
 ## Inhalt
+- Endlos-Modus: jedes Level hat 10 Wellen, danach geht es auf einem neuen Planeten mit zufällig erzeugtem Weg weiter – Gegner werden pro Level stärker
 - 4 Türme: Laser, Plasma (Flächenschaden), Kryo (verlangsamt), Tesla (Kettenblitz) – je 3 Stufen
 - 4 Aliens: Glibber, Krabbler, Brocken, Alien-Königin (Boss alle 5 Wellen)
 - 3 Planeten (zufällig pro Spiel): Rostwüste, Eisplanet, Lavaplanet
