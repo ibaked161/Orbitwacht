@@ -18,5 +18,7 @@ Online spielen: https://ibaked161.github.io/Orbitwacht/ – oder `index.html` im
 | `index.html` | Das komplette Spiel |
 | `mars.jpg`, `eis.jpg`, `lava.jpg` | Bodentexturen |
 | `sprites/sockel.png`, `sprites/turm-*.png` | Turm-Sprites: Sockel in 3 Stufen, pro Turm 3 Köpfe (nach rechts) + Geschoss |
+| `sprites/fx.png` | Portal, Kolonie, Frost-Treffer, Kristall, Schild, Explosion (5 Frames) |
+| `apple-touch-icon.png`, `icon-*.png`, `manifest.json` | App-Symbol für den Home-Bildschirm |
 | `sprites/*.png` | Alien-Sprites (Glibber, Krabbler, Brocken, Königin): je 4 Lauf-Frames + Tod-Frame à 192×192 |
 | `weg-mars.jpg`, `weg-eis.jpg`, `weg-lava.jpg` | Wegtexturen |

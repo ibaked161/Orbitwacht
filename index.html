@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Orbitwacht Tower Defense</title>
 <meta name="claude:search" content="Ein Sci-Fi-Tower-Defense-Spiel im Hochformat für das iPhone. Auf einer zufällig gewählten Planetenoberfläche (Rostwüste, Eisplanet oder Lavaplanet) baut man Laser-, Plasma-, Kryo- und Teslatürme neben einem Staubweg, um Wellen von Aliens wie Glibbern, Krabblern, Brocken und einer Alien-Königin von der Kolonie-Kuppel fernzuhalten. Türme lassen sich aufrüsten und verkaufen. Ähnlich wie Kingdom Rush oder Bloons TD.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbitwacht">
+<meta name="theme-color" content="#0b0820">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -26,11 +34,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #hud h1{margin:0 auto 0 2px;font-size:clamp(13px,4vw,18px);line-height:1.05;letter-spacing:.3px}
 .st{background:var(--panel);border-radius:10px;padding:5px 7px;font-size:14px;font-weight:800;white-space:nowrap}
 .st b{color:var(--gold)}
+.ic{width:1.25em;height:1.25em;vertical-align:-.28em}
+.tw>img{width:34px;height:34px}.tw .ic{width:1.1em;height:1.1em}
 </style>
 <div id="hud">
   <h1>Orbitwacht</h1>
-  <div class="st">💎 <b id="gold">0</b></div>
-  <div class="st">🛡️ <b id="lives">0</b></div>
+  <div class="st"><img class="ic" src="sprites/icon-kristall.png" alt="Kristalle"> <b id="gold">0</b></div>
+  <div class="st"><img class="ic" src="sprites/icon-schild.png" alt="Schild"> <b id="lives">0</b></div>
   <div class="st">Lvl <b id="lvl">1</b> · <b id="wave">0</b></div>
 </div>
 <style>
@@ -109,7 +119,7 @@ function saveBest(L){if(L>best){best=L;try{localStorage.setItem('orbitwacht-leve
 
 let lastPl='';function fresh(L=1){const opts=PL.filter(p=>p.id!==lastPl);const p=opts[Math.floor(Math.random()*opts.length)].id;lastPl=p;return{gold:150+50*(L-1),lives:20,wave:0,level:L,towers:[],planet:p,ox:Math.random(),oy:Math.random(),wp:L===1?BASE:genPath()}}
 function start(d){S=d&&d.towers?d:fresh();if(!S.planet)S.planet='mars';if(!S.level)S.level=1;if(!S.wp)S.wp=BASE;lastPl=S.planet;bgc=null;reset();}
-function reset(){setPath(S.wp||BASE);corpses=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
+function reset(){setPath(S.wp||BASE);corpses=[];fx=[];enemies=[];proj=[];zaps=[];parts=[];texts=[];queue=[];running=false;over=false;sel=null;ov.classList.remove('on');hud();renderPanel();}
 window.claude?.hot?.snapshot?.(()=>running?null:S);
 
 function hud(){$('gold').textContent=S.gold;$('lives').textContent=S.lives;$('lvl').textContent=S.level;$('wave').textContent=S.wave+'/'+WAVES}
@@ -138,11 +148,11 @@ function update(dt){
       else proj.push({x:t.c+.5,y:t.r+.5,tg,tx:tg.x,ty:tg.y,dmg:s.dmg,type:t.type,lvl:t.lvl,v:b.ps})}}
   for(const p of proj){if(!p.tg.dead){p.tx=p.tg.x;p.ty=p.tg.y}const dx=p.tx-p.x,dy=p.ty-p.y,dd=Math.hypot(dx,dy),st=p.v*dt;
     if(dd<=st){p.done=true;const b=T[p.type];
-      if(b.splash){const r=b.splash+.15*(p.lvl-1);for(const e of enemies)if(!e.dead&&Math.hypot(e.x-p.tx,e.y-p.ty)<=r)hit(e,p.dmg);burst(p.tx,p.ty,'#ffb347',10)}
-      else{if(!p.tg.dead){if(b.slow){p.tg.slowT=b.st;p.tg.slowA=Math.min(.7,b.slow+.07*(p.lvl-1))}hit(p.tg,p.dmg)}}}
+      if(b.splash){const r=b.splash+.15*(p.lvl-1);for(const e of enemies)if(!e.dead&&Math.hypot(e.x-p.tx,e.y-p.ty)<=r)hit(e,p.dmg);burst(p.tx,p.ty,'#ffb347',10);fx.push({f0:5,n:5,x:p.tx,y:p.ty,D:r*2.3,l:.45,L:.45})}
+      else{if(!p.tg.dead){if(b.slow){fx.push({f0:2,n:1,x:p.tx,y:p.ty,D:.75,l:.3,L:.3,grow:1});p.tg.slowT=b.st;p.tg.slowA=Math.min(.7,b.slow+.07*(p.lvl-1))}hit(p.tg,p.dmg)}}}
     else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.a=Math.atan2(dy,dx)}}
   proj=proj.filter(p=>!p.done);enemies=enemies.filter(e=>!e.dead);
-  for(const c of corpses)c.l-=dt;corpses=corpses.filter(c=>c.l>0);for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
+  for(const f of fx)f.l-=dt;fx=fx.filter(f=>f.l>0);for(const c of corpses)c.l-=dt;corpses=corpses.filter(c=>c.l>0);for(const z of zaps)z.l-=dt;zaps=zaps.filter(z=>z.l>0);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
   for(const t of texts){t.y-=dt*.8;t.l-=dt}texts=texts.filter(t=>t.l>0);
   if(running&&!queue.length&&!enemies.length&&!over){running=false;const bonus=20+S.wave*3;S.gold+=bonus;hud();texts.push({x:4.5,y:6.5,s:'Welle geschafft! +'+bonus,l:1.6,big:1});
@@ -151,7 +161,7 @@ function update(dt){
 }
 
 function levelDone(){over=true;saveBest(S.level+1);const keep=Math.floor(S.gold*.25);
-  ov.innerHTML=`<div class="big">Level ${S.level} geschafft!</div><div>${planet().name} ist sicher.<br>Im nächsten Level wartet ein neuer Planet mit neuem Weg.<br>Du nimmst 💎 ${keep} (25 %) mit.</div><button id="again">Weiter zu Level ${S.level+1}</button>`;ov.classList.add('on');
+  ov.innerHTML=`<div class="big">Level ${S.level} geschafft!</div><div>${planet().name} ist sicher.<br>Im nächsten Level wartet ein neuer Planet mit neuem Weg.<br>Du nimmst ${GEM} ${keep} (25 %) mit.</div><button id="again">Weiter zu Level ${S.level+1}</button>`;ov.classList.add('on');
   $('again').onclick=()=>{const n=fresh(S.level+1);n.gold+=keep;S=n;bgc=null;reset()}}
 function lose(){if(over)return;over=true;running=false;submitScore();
   ov.innerHTML=`<div class="big">Die Kolonie ist gefallen</div><div>${planet().name}</div><div>Du hast Level ${S.level}, Welle ${S.wave} erreicht · Rekord: Level ${best}</div><button id="again">Nochmal spielen</button>`;ov.classList.add('on');
@@ -174,10 +184,11 @@ const SPR={
 for(const o of Object.values(SPR)){const im=new Image();im.onload=()=>{o.img=im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(140,215,255,.55)';g.fillRect(0,0,c.width,c.height);o.ice=c};im.src=o.src}
 function sprite(o,f,x,y,D,flip,ice,ang){ctx.save();ctx.translate(x,y);if(o.rot)ctx.rotate(ang||0);else if(flip)ctx.scale(-1,1);ctx.drawImage(ice&&o.ice||o.img,f*o.cell,0,o.cell,o.cell,-D/2,o.rot?-D/2:-D,D,D);ctx.restore()}
 // Turm-Sprites: Sockel (3 Stufen) + pro Turm 3 Köpfe (zeigen nach rechts) + Geschoss
-const SOCK={src:'sprites/sockel.png'},TS={arrow:{src:'sprites/turm-laser.png',h:1.43,p:.88},cannon:{src:'sprites/turm-plasma.png',h:1.09,p:.73},frost:{src:'sprites/turm-kryo.png',h:1.52,p:.76},tesla:{src:'sprites/turm-tesla.png',h:.79,p:.86}};
-for(const o of[SOCK,...Object.values(TS)]){const im=new Image();im.onload=()=>{o.img=im};im.src=o.src}
+const GEM='<img class="ic" src="sprites/icon-kristall.png" alt="Kristalle">';
+const FX={src:'sprites/fx.png'},SOCK={src:'sprites/sockel.png'},TS={arrow:{src:'sprites/turm-laser.png',h:1.43,p:.88},cannon:{src:'sprites/turm-plasma.png',h:1.09,p:.73},frost:{src:'sprites/turm-kryo.png',h:1.52,p:.76},tesla:{src:'sprites/turm-tesla.png',h:.79,p:.86}};
+for(const o of[FX,SOCK,...Object.values(TS)]){const im=new Image();im.onload=()=>{o.img=im};im.src=o.src}
 function cellDraw(im,f,x,y,D,ang){const c=im.height;ctx.save();ctx.translate(x,y);if(ang)ctx.rotate(ang);ctx.drawImage(im,f*c,0,c,c,-D/2,-D/2,D,D);ctx.restore()}
-let corpses=[];
+let corpses=[],fx=[];
 const planet=()=>PL.find(p=>p.id===S.planet)||PL[0];
 function bg(){const c=document.createElement('canvas');c.width=C*cs*dpr;c.height=R*cs*dpr;const g=c.getContext('2d');g.setTransform(cs*dpr,0,0,cs*dpr,0,0);
   const P=planet(),im=IMG[P.id],TS=4.5;
@@ -200,9 +211,9 @@ function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgc,0,0);
   ctx.setTransform(cs*dpr,0,0,cs*dpr,0,0);
   // Wurmloch am Start
-  ctx.save();ctx.translate(WP[0][0]<0?.05:WP[0][0]+.5,WP[0][0]<0?WP[0][1]+.5:.05);for(let i=0;i<4;i++){ctx.rotate(time*.8+i);ctx.strokeStyle=`rgba(${190-i*30},120,255,${.7-i*.12})`;ctx.lineWidth=.06;ctx.beginPath();ctx.arc(0,0,.18+i*.11,0,4);ctx.stroke()}ctx.restore();
-  // Kolonie-Kuppel am Ende
-  {const x=WP[WP.length-1][0]+.5,y=12.62;ctx.fillStyle='rgba(60,20,10,.4)';ctx.beginPath();ctx.ellipse(x,y+.22,.95,.2,0,0,7);ctx.fill();
+  {const px=WP[0][0]<0?.12:WP[0][0]+.5,py=WP[0][0]<0?WP[0][1]+.5:.12;if(FX.img)cellDraw(FX.img,0,px,py,1.15,-time*1.4);else{ctx.save();ctx.translate(WP[0][0]<0?.05:WP[0][0]+.5,WP[0][0]<0?WP[0][1]+.5:.05);for(let i=0;i<4;i++){ctx.rotate(time*.8+i);ctx.strokeStyle=`rgba(${190-i*30},120,255,${.7-i*.12})`;ctx.lineWidth=.06;ctx.beginPath();ctx.arc(0,0,.18+i*.11,0,4);ctx.stroke()}ctx.restore();}}
+  // Kolonie am Ende
+  if(FX.img)cellDraw(FX.img,1,WP[WP.length-1][0]+.5,12.35,2.0,0);else{const x=WP[WP.length-1][0]+.5,y=12.62;ctx.fillStyle='rgba(60,20,10,.4)';ctx.beginPath();ctx.ellipse(x,y+.22,.95,.2,0,0,7);ctx.fill();
    ctx.fillStyle='#d6dbe6';ctx.fillRect(x-.95,y+.05,.42,.22);ctx.fillRect(x+.53,y+.05,.42,.22);ctx.fillStyle='#3d7bd9';ctx.fillRect(x-.9,y+.09,.12,.1);ctx.fillRect(x+.78,y+.09,.12,.1);
    ctx.fillStyle='#8b93a8';ctx.fillRect(x-.55,y+.12,1.1,.16);
    const gg=ctx.createRadialGradient(x-.15,y-.2,.02,x,y,.5);gg.addColorStop(0,'rgba(220,250,255,.95)');gg.addColorStop(1,'rgba(90,170,220,.75)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y+.15,.45,Math.PI,0);ctx.fill();
@@ -272,6 +283,7 @@ function draw(){
     if(p.type==='arrow'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a||0);ctx.fillRect(-.18,-.025,.36,.05);ctx.restore()}
     else{ctx.beginPath();ctx.arc(p.x,p.y,p.type==='cannon'?.11:.07,0,7);ctx.fill()}}
   ctx.shadowBlur=0;
+  if(FX.img)for(const f of fx){const q=1-f.l/f.L;ctx.globalAlpha=f.n===1?f.l/f.L:1;cellDraw(FX.img,f.f0+Math.min(f.n-1,Math.floor(q*f.n)),f.x,f.y,f.grow?f.D*(.7+q*.6):f.D,f.grow?q:0)}ctx.globalAlpha=1;
   for(const z of zaps){ctx.strokeStyle=`rgba(220,200,255,${z.l/.15})`;ctx.lineWidth=.06;ctx.shadowColor='#b48cff';ctx.shadowBlur=8*dpr;ctx.beginPath();z.pts.forEach(([x,y],i)=>{const jx=i?(Math.random()-.5)*.15:0,jy=i?(Math.random()-.5)*.15:0;i?ctx.lineTo(x+jx,y+jy):ctx.moveTo(x,y)});ctx.stroke();ctx.shadowBlur=0;if(TS.tesla.img)for(const[x,y]of z.pts.slice(1))cellDraw(TS.tesla.img,3,x,y,TS.tesla.p*(.4+z.l/.15*.6),Math.random()*6.28)}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.6);ctx.fillStyle=p.col;ctx.fillRect(p.x-.04,p.y-.04,.08,.08)}ctx.globalAlpha=1;
   ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=Math.min(1,t.l*2);ctx.font=`800 ${t.big?.42:.28}px Orbitron,sans-serif`;ctx.lineWidth=.08;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(t.s,t.x,t.y);ctx.fillStyle='#ffd34d';ctx.fillText(t.s,t.x,t.y)}ctx.globalAlpha=1;
@@ -283,9 +295,9 @@ function renderPanel(){
   const t=sel&&towerAt(sel.c,sel.r);let h='';
   if(t){const b=T[t.type],s=stat(t),uc=upCost(t),sell=Math.round(t.spent*.7);
     h=`<div class="info"><b>${b.ico} ${b.name}turm · Stufe ${t.lvl}</b><br>Schaden ${Math.round(s.dmg)} · Reichweite ${s.range.toFixed(1)} · alle ${s.rate.toFixed(2)} s</div>
-    <div class="row">${t.lvl<3?`<button class="go" id="up" data-c="${uc}">Aufrüsten 💎${uc}</button>`:`<button disabled>Max. Stufe</button>`}<button id="sell">Verkaufen +${sell}</button><button id="x">✕</button></div>`}
-  else if(sel){h=`<div class="row">${Object.entries(T).map(([k,b])=>`<button class="tw" data-k="${k}" data-c="${b.cost}"><i>${b.ico}</i>${b.name}<span>💎${b.cost}</span></button>`).join('')}</div>
-    <div class="hint">🎯 schnell · ☄️ Fläche · ❄️ bremst · ⚡ springt weiter <button id="x" style="min-height:32px;padding:2px 10px;font-size:13px">Abbrechen</button></div>`}
+    <div class="row">${t.lvl<3?`<button class="go" id="up" data-c="${uc}">Aufrüsten ${GEM}${uc}</button>`:`<button disabled>Max. Stufe</button>`}<button id="sell">Verkaufen +${sell}</button><button id="x">✕</button></div>`}
+  else if(sel){h=`<div class="row">${Object.entries(T).map(([k,b])=>`<button class="tw" data-k="${k}" data-c="${b.cost}"><img src="sprites/icon-${k}.png" alt="">${b.name}<span>${GEM}${b.cost}</span></button>`).join('')}</div>
+    <div class="hint">Laser schnell · Plasma Fläche · Kryo bremst · Tesla springt weiter <button id="x" style="min-height:32px;padding:2px 10px;font-size:13px">Abbrechen</button></div>`}
   else{h=`<div class="hint" id="status">${running?`Welle ${S.wave}/${WAVES} läuft – noch ${queue.length+enemies.length} Gegner`:S.wave?`Welle ${S.wave}/${WAVES} geschafft. Bau nach und starte die nächste!`:`Level ${S.level}: Baue Türme neben den Weg und starte die erste Welle.`} · ${planet().name} · Rekord: Level ${best}</div>
     <div class="row"><button class="go" id="go" ${running?'disabled':''}>▶ Welle ${S.wave+1} starten</button><button id="spd" style="flex:.45">${speed}×</button><button id="auto" style="flex:.55">Auto ${auto?'an':'aus'}</button><button id="rank" style="flex:.3" aria-label="Rangliste">🏆</button></div>`}
   panel.innerHTML=h;afford();
